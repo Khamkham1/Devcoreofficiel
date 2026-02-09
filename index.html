@@ -1,0 +1,3258 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DevCore - Plateforme Discord & Développement</title>
+    <style>
+        /* ============================================
+           RESET & VARIABLES CSS
+           ============================================ */
+        :root {
+            --bg-primary: #1e1f22;
+            --bg-secondary: #2b2d31;
+            --bg-tertiary: #313338;
+            --bg-hover: #35373c;
+            --bg-active: #404249;
+            --text-primary: #f2f3f5;
+            --text-secondary: #b9bbbe;
+            --text-muted: #72767d;
+            --accent: #5865f2;
+            --accent-hover: #4752c4;
+            --accent-active: #3c45a5;
+            --success: #23a55a;
+            --warning: #f0b232;
+            --error: #f23f42;
+            --info: #00a8fc;
+            --border: #3f4147;
+            --shadow: rgba(0, 0, 0, 0.3);
+            --transition: all 0.2s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ============================================
+           LAYOUT PRINCIPAL
+           ============================================ */
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 240px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+            transition: var(--transition);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 1px solid var(--border);
+            background: var(--bg-tertiary);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo::before {
+            content: "⚡";
+            font-size: 28px;
+        }
+
+        .nav-menu {
+            padding: 10px 0;
+        }
+
+        .nav-item {
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background: var(--bg-active);
+            color: var(--accent);
+            border-left: 3px solid var(--accent);
+        }
+
+        .nav-item::before {
+            content: "•";
+            opacity: 0;
+            transition: var(--transition);
+        }
+
+        .nav-item.active::before {
+            opacity: 1;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 240px;
+            flex: 1;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .page {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .page.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Header */
+        .top-header {
+            background: var(--bg-secondary);
+            padding: 15px 30px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: -20px -20px 20px -20px;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+
+        .user-menu {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .user-avatar:hover {
+            transform: scale(1.05);
+        }
+
+        /* ============================================
+           COMPOSANTS UI
+           ============================================ */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: var(--transition);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--accent-hover);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border);
+        }
+
+        .btn-secondary:hover {
+            background: var(--bg-hover);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--error);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 10px var(--shadow);
+        }
+
+        .card-header {
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 8px;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .form-input,
+        .form-select,
+        .form-textarea {
+            width: 100%;
+            padding: 10px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+            font-size: 14px;
+            transition: var(--transition);
+        }
+
+        .form-input:focus,
+        .form-select:focus,
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--accent);
+            box-shadow: 0 0 0 2px rgba(88, 101, 242, 0.2);
+        }
+
+        .form-textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        /* Grid */
+        .grid {
+            display: grid;
+            gap: 20px;
+        }
+
+        .grid-2 {
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+        }
+
+        .grid-3 {
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        }
+
+        /* Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .badge-success {
+            background: rgba(35, 165, 90, 0.2);
+            color: var(--success);
+        }
+
+        .badge-warning {
+            background: rgba(240, 178, 50, 0.2);
+            color: var(--warning);
+        }
+
+        .badge-error {
+            background: rgba(242, 63, 66, 0.2);
+            color: var(--error);
+        }
+
+        .badge-info {
+            background: rgba(0, 168, 252, 0.2);
+            color: var(--info);
+        }
+
+        /* Stats */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent);
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        /* Tables */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .table th,
+        .table td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .table th {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        .table tr:hover {
+            background: var(--bg-hover);
+        }
+
+        /* Modals */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: var(--bg-secondary);
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 24px;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            font-size: 24px;
+            cursor: pointer;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+        }
+
+        /* Toast Notifications */
+        .toast-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 3000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .toast {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px 20px;
+            min-width: 300px;
+            box-shadow: 0 4px 20px var(--shadow);
+            animation: slideInRight 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        @keyframes slideInRight {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .toast-success {
+            border-left: 4px solid var(--success);
+        }
+
+        .toast-error {
+            border-left: 4px solid var(--error);
+        }
+
+        .toast-warning {
+            border-left: 4px solid var(--warning);
+        }
+
+        .toast-info {
+            border-left: 4px solid var(--info);
+        }
+
+        /* Loader */
+        .loader {
+            display: inline-block;
+            width: 20px;
+            height: 20px;
+            border: 3px solid rgba(88, 101, 242, 0.3);
+            border-radius: 50%;
+            border-top-color: var(--accent);
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .loader-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 4000;
+        }
+
+        .loader-overlay.active {
+            display: flex;
+        }
+
+        .loader-large {
+            width: 50px;
+            height: 50px;
+            border-width: 5px;
+        }
+
+        /* Accordion */
+        .accordion-item {
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            margin-bottom: 10px;
+            background: var(--bg-secondary);
+        }
+
+        .accordion-header {
+            padding: 15px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: var(--transition);
+        }
+
+        .accordion-header:hover {
+            background: var(--bg-hover);
+        }
+
+        .accordion-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .accordion-content.active {
+            max-height: 1000px;
+        }
+
+        .accordion-body {
+            padding: 15px;
+            border-top: 1px solid var(--border);
+            color: var(--text-secondary);
+        }
+
+        /* Stars Rating */
+        .star-rating {
+            display: flex;
+            gap: 5px;
+            font-size: 24px;
+        }
+
+        .star {
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: var(--transition);
+        }
+
+        .star:hover,
+        .star.active {
+            color: var(--warning);
+        }
+
+        /* Search */
+        .search-box {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 12px 40px 12px 15px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            color: var(--text-primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 30px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 10px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--border);
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 30px;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -25px;
+            top: 5px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent);
+            border: 2px solid var(--bg-secondary);
+        }
+
+        .timeline-content {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 15px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+            }
+
+            .mobile-menu-toggle {
+                display: block;
+                position: fixed;
+                top: 15px;
+                left: 15px;
+                z-index: 1001;
+                background: var(--bg-secondary);
+                border: 1px solid var(--border);
+                padding: 10px;
+                border-radius: 4px;
+                cursor: pointer;
+            }
+        }
+
+        .mobile-menu-toggle {
+            display: none;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--bg-hover);
+        }
+
+        /* Utility Classes */
+        .text-center { text-align: center; }
+        .text-muted { color: var(--text-muted); }
+        .mt-1 { margin-top: 10px; }
+        .mt-2 { margin-top: 20px; }
+        .mt-3 { margin-top: 30px; }
+        .mb-1 { margin-bottom: 10px; }
+        .mb-2 { margin-bottom: 20px; }
+        .mb-3 { margin-bottom: 30px; }
+        .flex { display: flex; }
+        .flex-between { display: flex; justify-content: space-between; }
+        .flex-center { display: flex; align-items: center; }
+        .gap-1 { gap: 10px; }
+        .gap-2 { gap: 20px; }
+        .hidden { display: none; }
+    </style>
+</head>
+<body>
+    <!-- Mobile Menu Toggle -->
+    <button class="mobile-menu-toggle" id="mobileMenuToggle">☰</button>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar" id="sidebar">
+        <div class="sidebar-header">
+            <div class="logo">DevCore</div>
+        </div>
+        <div class="nav-menu">
+            <div class="nav-item active" data-page="home">🏠 Accueil</div>
+            <div class="nav-item" data-page="features">✨ Fonctionnalités</div>
+            <div class="nav-item" data-page="dashboard">📊 Dashboard</div>
+            <div class="nav-item" data-page="bot-creator">🤖 Créateur de Bot</div>
+            <div class="nav-item" data-page="bot-request">📝 Demande de Bot</div>
+            <div class="nav-item" data-page="server-request">🏗️ Demande de Serveur</div>
+            <div class="nav-item" data-page="requests">📋 Mes Demandes</div>
+            <div class="nav-item" data-page="projects">💼 Projets</div>
+            <div class="nav-item" data-page="tickets">🎟️ Tickets</div>
+            <div class="nav-item" data-page="reviews">⭐ Avis</div>
+            <div class="nav-item" data-page="faq">❓ FAQ</div>
+            <div class="nav-item" data-page="roadmap">🗺️ Roadmap</div>
+            <div class="nav-item" data-page="analytics">📈 Analytics</div>
+            <div class="nav-item" data-page="logs">📋 Logs</div>
+            <div class="nav-item" data-page="settings">⚙️ Paramètres</div>
+            <div class="nav-item" data-page="profile">👤 Profil</div>
+            <div class="nav-item" data-page="about">ℹ️ À propos</div>
+            <div class="nav-item" data-page="contact">📧 Contact</div>
+        </div>
+    </nav>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+        <!-- Top Header -->
+        <div class="top-header">
+            <div class="search-box" style="flex: 1; max-width: 500px;">
+                <input type="text" class="search-input" id="globalSearch" placeholder="Rechercher...">
+            </div>
+            <div class="user-menu">
+                <div id="loginButton" class="btn btn-primary">Se connecter avec Discord</div>
+                <div id="userInfo" class="hidden">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div id="userName">Utilisateur</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Toast Container -->
+        <div class="toast-container" id="toastContainer"></div>
+
+        <!-- Loader Overlay -->
+        <div class="loader-overlay" id="loaderOverlay">
+            <div class="loader loader-large"></div>
+        </div>
+
+        <!-- Pages -->
+        <!-- Home Page -->
+        <div class="page active" id="page-home">
+            <h1 style="font-size: 36px; margin-bottom: 20px;">Bienvenue sur DevCore</h1>
+            <p style="font-size: 18px; color: var(--text-secondary); margin-bottom: 30px;">
+                La plateforme professionnelle pour créer et gérer vos bots Discord et serveurs communautaires.
+            </p>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="statBots">0</div>
+                    <div class="stat-label">Bots créés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statServers">0</div>
+                    <div class="stat-label">Serveurs créés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statRequests">0</div>
+                    <div class="stat-label">Demandes actives</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statUsers">0</div>
+                    <div class="stat-label">Utilisateurs</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header">🚀 Démarrage rapide</div>
+                    <p style="margin-bottom: 15px;">Créez votre premier bot Discord en quelques minutes avec notre créateur guidé.</p>
+                    <button class="btn btn-primary" onclick="Router.navigate('bot-creator')">Créer un bot</button>
+                </div>
+                <div class="card">
+                    <div class="card-header">💡 Besoin d'aide ?</div>
+                    <p style="margin-bottom: 15px;">Consultez notre FAQ ou ouvrez un ticket de support pour obtenir de l'aide.</p>
+                    <button class="btn btn-secondary" onclick="Router.navigate('faq')">Voir la FAQ</button>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">📢 Dernières actualités</div>
+                <div class="timeline" id="newsTimeline">
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <strong>Nouvelle version disponible</strong>
+                            <p class="text-muted">Version 2.0 avec de nouvelles fonctionnalités</p>
+                            <small class="text-muted">Il y a 2 jours</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Page -->
+        <div class="page" id="page-features">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Fonctionnalités</h1>
+            
+            <div class="card">
+                <div class="card-header">🤖 Création de Bots Discord</div>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Créateur guidé étape par étape</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Génération automatique de configuration</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Templates de bots prêts à l'emploi</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Générateur d'idées de commandes</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Export de code complet</li>
+                    <li style="padding: 10px;">✓ Documentation intégrée</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">🏗️ Gestion de Serveurs Discord</div>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Création de serveurs personnalisés</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Générateur de catégories et salons</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Templates de serveurs</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Intégration de bots recommandés</li>
+                    <li style="padding: 10px;">✓ Configuration complète</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">📊 Dashboard & Analytics</div>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Statistiques en temps réel</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Historique des actions</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Notifications personnalisées</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Badges et achievements</li>
+                    <li style="padding: 10px;">✓ Rapports détaillés</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">🎟️ Système de Tickets</div>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Création de tickets de support</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Suivi en temps réel</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Historique des conversations</li>
+                    <li style="padding: 10px;">✓ Priorités et catégories</li>
+                </ul>
+            </div>
+
+            <div class="card">
+                <div class="card-header">💾 Sauvegarde & Restauration</div>
+                <ul style="list-style: none; padding-left: 0;">
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Sauvegarde automatique</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Export/Import JSON</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Versioning des données</li>
+                    <li style="padding: 10px; border-bottom: 1px solid var(--border);">✓ Restauration point dans le temps</li>
+                    <li style="padding: 10px;">✓ Backup cloud (futur)</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Dashboard Page -->
+        <div class="page" id="page-dashboard">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Dashboard</h1>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="dashBots">0</div>
+                    <div class="stat-label">Mes Bots</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="dashServers">0</div>
+                    <div class="stat-label">Mes Serveurs</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="dashTickets">0</div>
+                    <div class="stat-label">Tickets ouverts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="dashProjects">0</div>
+                    <div class="stat-label">Projets actifs</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header">📈 Activité récente</div>
+                    <div id="recentActivity">
+                        <p class="text-muted">Aucune activité récente</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="card-header">🔔 Notifications</div>
+                    <div id="notifications">
+                        <p class="text-muted">Aucune notification</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">🏆 Badges obtenus</div>
+                <div id="badgesList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                    <span class="badge badge-info">Nouveau</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bot Creator Page -->
+        <div class="page" id="page-bot-creator">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Créateur de Bot Discord</h1>
+
+            <div class="card">
+                <div class="card-header">📦 Templates de bots</div>
+                <p style="margin-bottom: 15px; color: var(--text-secondary);">Choisissez un template pour démarrer rapidement</p>
+                <div class="grid grid-3" id="botTemplatesList">
+                    <div class="card" style="cursor: pointer;" onclick="Templates.loadBotTemplate('moderation')">
+                        <div class="card-header">🛡️ Modération</div>
+                        <p style="font-size: 14px; color: var(--text-secondary);">Bot complet pour la modération</p>
+                    </div>
+                    <div class="card" style="cursor: pointer;" onclick="Templates.loadBotTemplate('music')">
+                        <div class="card-header">🎵 Musique</div>
+                        <p style="font-size: 14px; color: var(--text-secondary);">Bot pour jouer de la musique</p>
+                    </div>
+                    <div class="card" style="cursor: pointer;" onclick="Templates.loadBotTemplate('fun')">
+                        <div class="card-header">🎮 Fun</div>
+                        <p style="font-size: 14px; color: var(--text-secondary);">Bot avec des commandes amusantes</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Étape 1 : Informations de base</div>
+                <div class="form-group">
+                    <label class="form-label">Nom du bot</label>
+                    <input type="text" class="form-input" id="botName" placeholder="MonSuperBot">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="botDescription" placeholder="Description de votre bot..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type de bot</label>
+                    <select class="form-select" id="botType">
+                        <option value="moderation">Modération</option>
+                        <option value="music">Musique</option>
+                        <option value="fun">Fun & Jeux</option>
+                        <option value="utility">Utilitaires</option>
+                        <option value="economy">Économie</option>
+                        <option value="custom">Personnalisé</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Étape 2 : Commandes</div>
+                <div id="commandsList">
+                    <p class="text-muted">Aucune commande ajoutée. Cliquez sur "Ajouter une commande" ou chargez un template.</p>
+                </div>
+                <div style="display: flex; gap: 10px; margin-top: 15px;">
+                    <button class="btn btn-secondary" onclick="BotCreator.addCommand()">+ Ajouter une commande</button>
+                    <button class="btn btn-secondary" onclick="BotCreator.generateIdeas()">💡 Générer des idées</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Étape 3 : Configuration</div>
+                <div class="form-group">
+                    <label class="form-label">Préfixe</label>
+                    <input type="text" class="form-input" id="botPrefix" value="!" maxlength="5">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Permissions requises</label>
+                    <div id="permissionsList" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="BAN_MEMBERS"> Bannir des membres
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="KICK_MEMBERS"> Expulser des membres
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="MANAGE_MESSAGES"> Gérer les messages
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="CONNECT"> Se connecter (voice)
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="SPEAK"> Parler (voice)
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Étape 4 : Génération</div>
+                <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                    <button class="btn btn-primary" onclick="BotCreator.generate()">🚀 Générer le bot</button>
+                    <button class="btn btn-secondary" onclick="BotCreator.previewCode()">👁️ Aperçu du code</button>
+                    <button class="btn btn-secondary" onclick="BotCreator.save()">💾 Enregistrer comme brouillon</button>
+                </div>
+                <div id="codePreview" style="margin-top: 20px; display: none;">
+                    <div class="card">
+                        <div class="card-header">Aperçu du code généré</div>
+                        <pre id="codePreviewContent" style="background: var(--bg-tertiary); padding: 15px; border-radius: 4px; overflow-x: auto; max-height: 400px; overflow-y: auto; font-family: 'Courier New', monospace; font-size: 12px;"></pre>
+                        <button class="btn btn-primary mt-2" onclick="BotCreator.downloadCode()">📥 Télécharger le code</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bot Request Page -->
+        <div class="page" id="page-bot-request">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Demande de Bot Discord</h1>
+
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Titre de la demande</label>
+                    <input type="text" class="form-input" id="requestTitle" placeholder="Bot de modération pour mon serveur">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description détaillée</label>
+                    <textarea class="form-textarea" id="requestDescription" placeholder="Décrivez en détail ce que vous souhaitez..."></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type de bot</label>
+                    <select class="form-select" id="requestBotType">
+                        <option value="moderation">Modération</option>
+                        <option value="music">Musique</option>
+                        <option value="fun">Fun & Jeux</option>
+                        <option value="utility">Utilitaires</option>
+                        <option value="economy">Économie</option>
+                        <option value="custom">Personnalisé</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Priorité</label>
+                    <select class="form-select" id="requestPriority">
+                        <option value="low">Basse</option>
+                        <option value="medium" selected>Moyenne</option>
+                        <option value="high">Haute</option>
+                        <option value="urgent">Urgente</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Date limite souhaitée</label>
+                    <input type="date" class="form-input" id="requestDeadline">
+                </div>
+                <button class="btn btn-primary" onclick="BotRequest.submit()">Soumettre la demande</button>
+            </div>
+        </div>
+
+        <!-- Server Request Page -->
+        <div class="page" id="page-server-request">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Demande de Serveur Discord</h1>
+
+            <div class="card">
+                <div class="card-header">📦 Templates de serveurs</div>
+                <p style="margin-bottom: 15px; color: var(--text-secondary);">Choisissez un template pour démarrer rapidement</p>
+                <div class="grid grid-2">
+                    <div class="card" style="cursor: pointer;" onclick="Templates.loadServerTemplate('gaming')">
+                        <div class="card-header">🎮 Gaming</div>
+                        <p style="font-size: 14px; color: var(--text-secondary);">Serveur pour les gamers</p>
+                    </div>
+                    <div class="card" style="cursor: pointer;" onclick="Templates.loadServerTemplate('community')">
+                        <div class="card-header">👥 Communauté</div>
+                        <p style="font-size: 14px; color: var(--text-secondary);">Serveur communautaire</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Nom du serveur</label>
+                    <input type="text" class="form-input" id="serverName" placeholder="Mon Serveur Communautaire">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Type de serveur</label>
+                    <select class="form-select" id="serverType">
+                        <option value="gaming">Gaming</option>
+                        <option value="community">Communauté</option>
+                        <option value="rp">Roleplay</option>
+                        <option value="dev">Développement</option>
+                        <option value="business">Business</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="serverDescription" placeholder="Description de votre serveur..."></textarea>
+                </div>
+                <div class="card">
+                    <div class="card-header">Catégories et salons</div>
+                    <div id="channelsList">
+                        <p class="text-muted">Aucune catégorie. Cliquez sur "Ajouter une catégorie" ou chargez un template.</p>
+                    </div>
+                    <button class="btn btn-secondary" onclick="ServerRequest.addCategory()">+ Ajouter une catégorie</button>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bots souhaités</label>
+                    <div id="serverBots" style="display: flex; flex-wrap: wrap; gap: 10px;">
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="moderation"> Bot de modération
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="music"> Bot musical
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px;">
+                            <input type="checkbox" value="economy"> Bot d'économie
+                        </label>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="ServerRequest.submit()">Soumettre la demande</button>
+            </div>
+        </div>
+
+        <!-- Requests Management Page -->
+        <div class="page" id="page-requests">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Mes Demandes</h1>
+
+            <div class="card">
+                <div class="flex-between mb-2">
+                    <div>
+                        <button class="btn btn-secondary" onclick="Requests.filter('all')">Toutes</button>
+                        <button class="btn btn-secondary" onclick="Requests.filter('pending')">En attente</button>
+                        <button class="btn btn-secondary" onclick="Requests.filter('accepted')">Acceptées</button>
+                        <button class="btn btn-secondary" onclick="Requests.filter('completed')">Terminées</button>
+                    </div>
+                    <button class="btn btn-primary" onclick="Router.navigate('bot-request')">+ Nouvelle demande</button>
+                </div>
+                <table class="table" id="requestsTable">
+                    <thead>
+                        <tr>
+                            <th>Type</th>
+                            <th>Titre</th>
+                            <th>Statut</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody">
+                        <tr>
+                            <td colspan="5" class="text-center text-muted">Aucune demande</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Projects Page -->
+        <div class="page" id="page-projects">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Projets</h1>
+
+            <div class="grid grid-3" id="projectsGrid">
+                <div class="card">
+                    <div class="card-header">Aucun projet</div>
+                    <p class="text-muted">Créez votre premier projet pour commencer</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tickets Page -->
+        <div class="page" id="page-tickets">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Tickets de Support</h1>
+
+            <div class="card">
+                <button class="btn btn-primary mb-2" onclick="Tickets.create()">+ Créer un ticket</button>
+                <table class="table" id="ticketsTable">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Sujet</th>
+                            <th>Statut</th>
+                            <th>Priorité</th>
+                            <th>Date</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ticketsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">Aucun ticket</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Reviews Page -->
+        <div class="page" id="page-reviews">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Avis & Feedback</h1>
+
+            <div class="card">
+                <div class="card-header">Laisser un avis</div>
+                <div class="form-group">
+                    <label class="form-label">Note</label>
+                    <div class="star-rating" id="reviewStars">
+                        <span class="star" data-rating="1">★</span>
+                        <span class="star" data-rating="2">★</span>
+                        <span class="star" data-rating="3">★</span>
+                        <span class="star" data-rating="4">★</span>
+                        <span class="star" data-rating="5">★</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Commentaire</label>
+                    <textarea class="form-textarea" id="reviewComment" placeholder="Votre avis..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="Reviews.submit()">Publier l'avis</button>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">Avis de la communauté</div>
+                <div id="reviewsList"></div>
+            </div>
+        </div>
+
+        <!-- FAQ Page -->
+        <div class="page" id="page-faq">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">FAQ</h1>
+
+            <div class="search-box">
+                <input type="text" class="search-input" id="faqSearch" placeholder="Rechercher dans la FAQ...">
+            </div>
+
+            <div id="faqList">
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="FAQ.toggle(this)">
+                        <span>Comment créer un bot Discord ?</span>
+                        <span>+</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            Utilisez notre créateur guidé dans la section "Créateur de Bot". Suivez les étapes pour configurer votre bot et générer le code.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="FAQ.toggle(this)">
+                        <span>Comment faire une demande de bot personnalisé ?</span>
+                        <span>+</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            Rendez-vous dans "Demande de Bot" et remplissez le formulaire détaillé. Notre équipe examinera votre demande.
+                        </div>
+                    </div>
+                </div>
+                <div class="accordion-item">
+                    <div class="accordion-header" onclick="FAQ.toggle(this)">
+                        <span>Mes données sont-elles sauvegardées ?</span>
+                        <span>+</span>
+                    </div>
+                    <div class="accordion-content">
+                        <div class="accordion-body">
+                            Oui, toutes vos données sont automatiquement sauvegardées dans votre navigateur. Vous pouvez également exporter vos données en JSON.
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Roadmap Page -->
+        <div class="page" id="page-roadmap">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Roadmap</h1>
+
+            <div class="card">
+                <div class="card-header">Fonctionnalités à venir</div>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <strong>Q1 2024 - API Backend</strong>
+                            <p>Intégration d'un backend Node.js avec base de données</p>
+                            <span class="badge badge-info">En développement</span>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <strong>Q2 2024 - OAuth Discord réel</strong>
+                            <p>Connexion Discord authentique via OAuth2</p>
+                            <span class="badge badge-warning">Planifié</span>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot"></div>
+                        <div class="timeline-content">
+                            <strong>Q3 2024 - Marketplace</strong>
+                            <p>Boutique de bots et templates</p>
+                            <span class="badge badge-warning">Planifié</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Settings Page -->
+        <div class="page" id="page-settings">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Paramètres</h1>
+
+            <div class="card">
+                <div class="card-header">Général</div>
+                <div class="form-group">
+                    <label class="form-label">Thème</label>
+                    <select class="form-select" id="themeSelect">
+                        <option value="dark" selected>Sombre</option>
+                        <option value="light">Clair</option>
+                        <option value="auto">Automatique</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Langue</label>
+                    <select class="form-select" id="languageSelect">
+                        <option value="fr" selected>Français</option>
+                        <option value="en">English</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Données</div>
+                <button class="btn btn-primary" onclick="Settings.exportData()">Exporter les données</button>
+                <button class="btn btn-secondary" onclick="Settings.importData()">Importer les données</button>
+                <button class="btn btn-danger" onclick="Settings.resetData()">Réinitialiser</button>
+            </div>
+
+            <div class="card">
+                <div class="card-header">Notifications</div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="notifEmail" checked>
+                        Notifications par email
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label style="display: flex; align-items: center; gap: 10px;">
+                        <input type="checkbox" id="notifPush" checked>
+                        Notifications push
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Page -->
+        <div class="page" id="page-profile">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Profil</h1>
+
+            <div class="card">
+                <div class="card-header">Informations personnelles</div>
+                <div class="form-group">
+                    <label class="form-label">Nom d'utilisateur</label>
+                    <input type="text" class="form-input" id="profileUsername" placeholder="Nom d'utilisateur">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Bio</label>
+                    <textarea class="form-textarea" id="profileBio" placeholder="Votre bio..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="Profile.save()">Enregistrer</button>
+            </div>
+        </div>
+
+        <!-- About Page -->
+        <div class="page" id="page-about">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">À propos de DevCore</h1>
+            <div class="card">
+                <p style="margin-bottom: 15px;">
+                    DevCore est une plateforme professionnelle dédiée à la création et à la gestion de bots Discord et de serveurs communautaires.
+                </p>
+                <p style="margin-bottom: 15px;">
+                    Notre mission est de simplifier le processus de développement et de fournir des outils puissants pour la communauté Discord.
+                </p>
+                <p><strong>Version:</strong> 2.0.0</p>
+            </div>
+        </div>
+
+        <!-- Contact Page -->
+        <div class="page" id="page-contact">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Contact</h1>
+            <div class="card">
+                <div class="form-group">
+                    <label class="form-label">Sujet</label>
+                    <input type="text" class="form-input" id="contactSubject" placeholder="Sujet de votre message">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Message</label>
+                    <textarea class="form-textarea" id="contactMessage" placeholder="Votre message..."></textarea>
+                </div>
+                <button class="btn btn-primary" onclick="Contact.submit()">Envoyer</button>
+            </div>
+        </div>
+
+        <!-- Analytics Page -->
+        <div class="page" id="page-analytics">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Analytics & Statistiques</h1>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsBots">0</div>
+                    <div class="stat-label">Bots créés</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsRequests">0</div>
+                    <div class="stat-label">Demandes totales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsPending">0</div>
+                    <div class="stat-label">En attente</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsCompleted">0</div>
+                    <div class="stat-label">Terminées</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsTickets">0</div>
+                    <div class="stat-label">Tickets ouverts</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="analyticsRating">0</div>
+                    <div class="stat-label">Note moyenne</div>
+                </div>
+            </div>
+
+            <div class="grid grid-2">
+                <div class="card">
+                    <div class="card-header">📊 Répartition des types de bots</div>
+                    <div id="botTypesChart"></div>
+                </div>
+                <div class="card">
+                    <div class="card-header">📈 Activité des 7 derniers jours</div>
+                    <div id="activityChart"></div>
+                </div>
+            </div>
+
+            <div class="card mt-3">
+                <div class="card-header">📅 Activité récente</div>
+                <div id="recentActivityList" style="max-height: 400px; overflow-y: auto;">
+                    <p class="text-muted">Chargement...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Logs Page -->
+        <div class="page" id="page-logs">
+            <h1 style="font-size: 36px; margin-bottom: 30px;">Logs Système</h1>
+
+            <div class="card">
+                <div class="flex-between mb-2">
+                    <div>
+                        <button class="btn btn-secondary" onclick="LogsViewer.filter('all')">Tous</button>
+                        <button class="btn btn-secondary" onclick="LogsViewer.filter('info')">Info</button>
+                        <button class="btn btn-secondary" onclick="LogsViewer.filter('warning')">Avertissements</button>
+                        <button class="btn btn-secondary" onclick="LogsViewer.filter('error')">Erreurs</button>
+                    </div>
+                    <div>
+                        <button class="btn btn-secondary" onclick="LogsViewer.clear()">Effacer</button>
+                        <button class="btn btn-primary" onclick="LogsViewer.export()">Exporter</button>
+                    </div>
+                </div>
+                <div id="logsList" style="max-height: 600px; overflow-y: auto;">
+                    <p class="text-muted">Chargement des logs...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div class="modal" id="modalLogin">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title">Connexion Discord</h2>
+                <button class="modal-close" onclick="Modal.close('modalLogin')">&times;</button>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Simulation OAuth Discord</label>
+                <p class="text-muted">En production, ceci redirigerait vers Discord OAuth2</p>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Nom d'utilisateur Discord</label>
+                <input type="text" class="form-input" id="discordUsername" placeholder="Votre pseudo Discord">
+            </div>
+            <button class="btn btn-primary" onclick="Auth.login()">Se connecter</button>
+        </div>
+    </div>
+
+    <script>
+        /* ============================================
+           GESTIONNAIRE D'ÉTAT GLOBAL (STORE)
+           ============================================ */
+        const Store = {
+            state: {
+                user: null,
+                bots: [],
+                servers: [],
+                requests: [],
+                tickets: [],
+                reviews: [],
+                projects: [],
+                settings: {
+                    theme: 'dark',
+                    language: 'fr',
+                    notifications: {
+                        email: true,
+                        push: true
+                    }
+                },
+                version: '2.0.0'
+            },
+
+            // Initialisation
+            async init() {
+                await this.load();
+                this.autoSave();
+            },
+
+            // Charger depuis localStorage et IndexedDB
+            async load() {
+                try {
+                    // Charger depuis localStorage (priorité)
+                    const saved = localStorage.getItem('devcore_data');
+                    if (saved) {
+                        const data = JSON.parse(saved);
+                        this.state = { ...this.state, ...data };
+                    }
+
+                    // Essayer de charger depuis IndexedDB si disponible
+                    try {
+                        const indexedData = await IndexedDBManager.getData('main');
+                        if (indexedData && indexedData.length > 0) {
+                            const latest = indexedData[indexedData.length - 1];
+                            if (latest.data) {
+                                // Fusionner les données
+                                this.state = { ...this.state, ...latest.data };
+                            }
+                        }
+                    } catch (e) {
+                        console.warn('IndexedDB non disponible, utilisation de localStorage uniquement');
+                    }
+                } catch (e) {
+                    console.error('Erreur lors du chargement:', e);
+                    await this.backup();
+                }
+            },
+
+            // Sauvegarder dans localStorage et IndexedDB
+            async save() {
+                try {
+                    // Sauvegarder dans localStorage
+                    localStorage.setItem('devcore_data', JSON.stringify(this.state));
+                    localStorage.setItem('devcore_last_save', new Date().toISOString());
+                    
+                    // Sauvegarder dans IndexedDB si disponible
+                    try {
+                        await IndexedDBManager.saveData('main', this.state);
+                    } catch (e) {
+                        console.warn('IndexedDB sauvegarde échouée, localStorage utilisé');
+                    }
+
+                    // Logger
+                    await this.log('Sauvegarde effectuée');
+                } catch (e) {
+                    console.error('Erreur lors de la sauvegarde:', e);
+                    await this.handleError(e);
+                }
+            },
+
+            // Sauvegarde automatique
+            autoSave() {
+                setInterval(() => {
+                    this.save();
+                }, 30000); // Toutes les 30 secondes
+            },
+
+            // Ajouter une entrée
+            async add(type, item) {
+                if (!this.state[type]) this.state[type] = [];
+                item.id = Date.now().toString() + '_' + Math.random().toString(36).substr(2, 9);
+                item.createdAt = new Date().toISOString();
+                this.state[type].push(item);
+                await this.save();
+                
+                // Notification
+                NotificationSystem.add('success', 'Nouvel élément créé', `${type} créé avec succès`);
+                
+                return item;
+            },
+
+            // Mettre à jour
+            async update(type, id, updates) {
+                const items = this.state[type];
+                const index = items.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    items[index] = { ...items[index], ...updates, updatedAt: new Date().toISOString() };
+                    await this.save();
+                    return items[index];
+                }
+                return null;
+            },
+
+            // Supprimer
+            async remove(type, id) {
+                const items = this.state[type];
+                const index = items.findIndex(item => item.id === id);
+                if (index !== -1) {
+                    items.splice(index, 1);
+                    await this.save();
+                    return true;
+                }
+                return false;
+            },
+
+            // Obtenir tous les éléments d'un type
+            getAll(type) {
+                return this.state[type] || [];
+            },
+
+            // Obtenir un élément par ID
+            getById(type, id) {
+                const items = this.state[type];
+                return items.find(item => item.id === id) || null;
+            },
+
+            // Exporter toutes les données
+            export() {
+                return JSON.stringify(this.state, null, 2);
+            },
+
+            // Importer des données
+            async import(jsonData) {
+                try {
+                    const data = JSON.parse(jsonData);
+                    this.state = { ...this.state, ...data };
+                    await this.save();
+                    await this.log('Données importées');
+                    return true;
+                } catch (e) {
+                    console.error('Erreur lors de l\'import:', e);
+                    await this.log('Erreur import: ' + e.message);
+                    return false;
+                }
+            },
+
+            // Réinitialiser
+            async reset() {
+                this.state = {
+                    user: null,
+                    bots: [],
+                    servers: [],
+                    requests: [],
+                    tickets: [],
+                    reviews: [],
+                    projects: [],
+                    settings: {
+                        theme: 'dark',
+                        language: 'fr',
+                        notifications: {
+                            email: true,
+                            push: true
+                        }
+                    },
+                    version: '2.0.0'
+                };
+                await this.save();
+                await this.log('Données réinitialisées');
+            },
+
+            // Backup
+            async backup() {
+                try {
+                    const backup = JSON.stringify(this.state);
+                    localStorage.setItem('devcore_backup_' + Date.now(), backup);
+                    await IndexedDBManager.saveData('backup', this.state);
+                    await this.log('Backup créé');
+                } catch (e) {
+                    console.error('Erreur backup:', e);
+                }
+            },
+
+            // Logs
+            async log(message) {
+                try {
+                    const logEntry = {
+                        message,
+                        timestamp: new Date().toISOString(),
+                        level: 'info'
+                    };
+                    
+                    // Sauvegarder dans localStorage
+                    const logs = JSON.parse(localStorage.getItem('devcore_logs') || '[]');
+                    logs.push(logEntry);
+                    if (logs.length > 100) logs.shift();
+                    localStorage.setItem('devcore_logs', JSON.stringify(logs));
+
+                    // Sauvegarder dans IndexedDB si disponible
+                    try {
+                        await IndexedDBManager.addLog('info', message);
+                    } catch (e) {
+                        // Ignorer si IndexedDB n'est pas disponible
+                    }
+                } catch (e) {
+                    console.error('Erreur logging:', e);
+                }
+            },
+
+            // Gestion d'erreurs
+            async handleError(error) {
+                console.error('Store Error:', error);
+                await this.log('Erreur: ' + (error.message || error));
+                NotificationSystem.add('error', 'Erreur', 'Une erreur est survenue. Vérifiez les logs.');
+            }
+        };
+
+        /* ============================================
+           ROUTER SPA
+           ============================================ */
+        const Router = {
+            currentPage: 'home',
+
+            init() {
+                this.navigate('home');
+                this.setupNavigation();
+            },
+
+            navigate(page) {
+                // Masquer toutes les pages
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+
+                // Afficher la page demandée
+                const pageEl = document.getElementById(`page-${page}`);
+                const navEl = document.querySelector(`[data-page="${page}"]`);
+
+                if (pageEl) {
+                    pageEl.classList.add('active');
+                    this.currentPage = page;
+                    if (navEl) navEl.classList.add('active');
+                    this.updatePage();
+                }
+            },
+
+            setupNavigation() {
+                document.querySelectorAll('.nav-item').forEach(item => {
+                    item.addEventListener('click', () => {
+                        const page = item.getAttribute('data-page');
+                        this.navigate(page);
+                    });
+                });
+            },
+
+            updatePage() {
+                // Mettre à jour le contenu de la page selon le contexte
+                switch(this.currentPage) {
+                    case 'home':
+                        UI.updateHomeStats();
+                        break;
+                    case 'dashboard':
+                        UI.updateDashboard();
+                        break;
+                    case 'requests':
+                        Requests.render();
+                        break;
+                    case 'tickets':
+                        Tickets.render();
+                        break;
+                    case 'reviews':
+                        Reviews.render();
+                        break;
+                    case 'analytics':
+                        Analytics.render();
+                        break;
+                    case 'logs':
+                        LogsViewer.init();
+                        break;
+                }
+            }
+        };
+
+        /* ============================================
+           AUTHENTIFICATION
+           ============================================ */
+        const Auth = {
+            login() {
+                const username = document.getElementById('discordUsername').value || 'Utilisateur';
+                const user = {
+                    id: 'discord_' + Date.now(),
+                    username: username,
+                    avatar: 'https://cdn.discordapp.com/embed/avatars/0.png',
+                    discriminator: '0000',
+                    connectedAt: new Date().toISOString()
+                };
+                Store.state.user = user;
+                Store.save();
+                UI.updateUserInfo();
+                Modal.close('modalLogin');
+                Toast.show('Connexion réussie !', 'success');
+            },
+
+            logout() {
+                Store.state.user = null;
+                Store.save();
+                UI.updateUserInfo();
+                Toast.show('Déconnexion réussie', 'info');
+            },
+
+            isLoggedIn() {
+                return Store.state.user !== null;
+            }
+        };
+
+        /* ============================================
+           UI HELPER
+           ============================================ */
+        const UI = {
+            updateUserInfo() {
+                const user = Store.state.user;
+                const loginBtn = document.getElementById('loginButton');
+                const userInfo = document.getElementById('userInfo');
+                const userName = document.getElementById('userName');
+                const userAvatar = document.getElementById('userAvatar');
+
+                if (user) {
+                    loginBtn.classList.add('hidden');
+                    userInfo.classList.remove('hidden');
+                    userName.textContent = user.username;
+                    userAvatar.textContent = user.username.charAt(0).toUpperCase();
+                } else {
+                    loginBtn.classList.remove('hidden');
+                    userInfo.classList.add('hidden');
+                }
+            },
+
+            updateHomeStats() {
+                document.getElementById('statBots').textContent = Store.getAll('bots').length;
+                document.getElementById('statServers').textContent = Store.getAll('servers').length;
+                document.getElementById('statRequests').textContent = Store.getAll('requests').filter(r => r.status === 'pending').length;
+                document.getElementById('statUsers').textContent = Store.state.user ? 1 : 0;
+            },
+
+            updateDashboard() {
+                document.getElementById('dashBots').textContent = Store.getAll('bots').length;
+                document.getElementById('dashServers').textContent = Store.getAll('servers').length;
+                document.getElementById('dashTickets').textContent = Store.getAll('tickets').filter(t => t.status === 'open').length;
+                document.getElementById('dashProjects').textContent = Store.getAll('projects').length;
+
+                // Activité récente
+                const activity = document.getElementById('recentActivity');
+                const recent = [
+                    ...Store.getAll('bots').slice(-3),
+                    ...Store.getAll('requests').slice(-3)
+                ].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt)).slice(0, 5);
+
+                if (recent.length === 0) {
+                    activity.innerHTML = '<p class="text-muted">Aucune activité récente</p>';
+                } else {
+                    activity.innerHTML = recent.map(item => 
+                        `<div style="padding: 10px; border-bottom: 1px solid var(--border);">
+                            <strong>${item.name || item.title}</strong>
+                            <p class="text-muted" style="font-size: 12px;">${new Date(item.createdAt).toLocaleDateString()}</p>
+                        </div>`
+                    ).join('');
+                }
+            }
+        };
+
+        /* ============================================
+           MODAL HELPER
+           ============================================ */
+        const Modal = {
+            open(id) {
+                const modal = document.getElementById(id);
+                if (modal) modal.classList.add('active');
+            },
+
+            close(id) {
+                const modal = document.getElementById(id);
+                if (modal) modal.classList.remove('active');
+            }
+        };
+
+        /* ============================================
+           TOAST NOTIFICATIONS
+           ============================================ */
+        const Toast = {
+            show(message, type = 'info') {
+                const container = document.getElementById('toastContainer');
+                const toast = document.createElement('div');
+                toast.className = `toast toast-${type}`;
+                toast.innerHTML = `
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.remove()" style="margin-left: auto; background: none; border: none; color: var(--text-secondary); cursor: pointer;">&times;</button>
+                `;
+                container.appendChild(toast);
+                setTimeout(() => toast.remove(), 5000);
+            }
+        };
+
+        /* ============================================
+           BOT CREATOR
+           ============================================ */
+        const BotCreator = {
+            commands: [],
+            currentBot: null,
+
+            init() {
+                this.loadCommands();
+            },
+
+            addCommand() {
+                const command = {
+                    id: Date.now() + Math.random(),
+                    name: '',
+                    description: '',
+                    response: ''
+                };
+                this.commands.push(command);
+                this.renderCommands();
+                Store.save();
+            },
+
+            removeCommand(id) {
+                this.commands = this.commands.filter(c => c.id !== id);
+                this.renderCommands();
+                Store.save();
+            },
+
+            renderCommands() {
+                const container = document.getElementById('commandsList');
+                if (this.commands.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucune commande ajoutée. Cliquez sur "Ajouter une commande" ou chargez un template.</p>';
+                    return;
+                }
+                container.innerHTML = this.commands.map(cmd => `
+                    <div class="card" style="margin-bottom: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">Nom de la commande</label>
+                            <input type="text" class="form-input" value="${cmd.name || ''}" onchange="BotCreator.updateCommand('${cmd.id}', 'name', this.value)" placeholder="help">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Description</label>
+                            <input type="text" class="form-input" value="${cmd.description || ''}" onchange="BotCreator.updateCommand('${cmd.id}', 'description', this.value)" placeholder="Affiche l'aide">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Réponse / Action</label>
+                            <textarea class="form-textarea" onchange="BotCreator.updateCommand('${cmd.id}', 'response', this.value)" placeholder="Voici l'aide...">${cmd.response || ''}</textarea>
+                        </div>
+                        <button class="btn btn-danger" onclick="BotCreator.removeCommand('${cmd.id}')">Supprimer</button>
+                    </div>
+                `).join('');
+            },
+
+            updateCommand(id, field, value) {
+                const cmd = this.commands.find(c => c.id == id);
+                if (cmd) {
+                    cmd[field] = value;
+                    Store.save();
+                }
+            },
+
+            loadCommands() {
+                // Charger depuis le store si existe
+                const saved = localStorage.getItem('botCreator_draft');
+                if (saved) {
+                    try {
+                        const draft = JSON.parse(saved);
+                        this.commands = draft.commands || [];
+                        if (draft.name) document.getElementById('botName').value = draft.name;
+                        if (draft.description) document.getElementById('botDescription').value = draft.description;
+                        if (draft.type) document.getElementById('botType').value = draft.type;
+                        if (draft.prefix) document.getElementById('botPrefix').value = draft.prefix;
+                    } catch (e) {
+                        console.error('Erreur chargement brouillon:', e);
+                    }
+                }
+            },
+
+            generateIdeas() {
+                const ideas = [
+                    { name: 'ping', description: 'Test de latence', response: 'Pong ! Latence: {latency}ms' },
+                    { name: 'serverinfo', description: 'Informations du serveur', response: 'Nom: {server.name}\nMembres: {server.memberCount}' },
+                    { name: 'userinfo', description: 'Informations utilisateur', response: 'Utilisateur: {user.tag}' },
+                    { name: 'avatar', description: 'Affiche l\'avatar', response: 'Avatar de {user.tag}: {user.avatarURL}' },
+                    { name: 'poll', description: 'Créer un sondage', response: 'Sondage créé ! Réagissez avec ✅ ou ❌' }
+                ];
+
+                ideas.forEach(idea => {
+                    const exists = this.commands.find(c => c.name === idea.name);
+                    if (!exists) {
+                        this.commands.push({
+                            id: Date.now() + Math.random(),
+                            ...idea
+                        });
+                    }
+                });
+                this.renderCommands();
+                Toast.show('Idées de commandes ajoutées !', 'success');
+            },
+
+            async generate() {
+                const name = document.getElementById('botName').value;
+                const description = document.getElementById('botDescription').value;
+                const type = document.getElementById('botType').value;
+                const prefix = document.getElementById('botPrefix').value || '!';
+
+                if (!name) {
+                    Toast.show('Veuillez entrer un nom de bot', 'error');
+                    return;
+                }
+
+                const bot = {
+                    name,
+                    description,
+                    type,
+                    prefix,
+                    commands: this.commands,
+                    code: CodeGenerator.generateBotCode({ name, description, type, prefix, commands: this.commands })
+                };
+
+                await Store.add('bots', bot);
+                this.currentBot = bot;
+                Toast.show('Bot généré avec succès !', 'success');
+                
+                // Sauvegarder le brouillon
+                localStorage.removeItem('botCreator_draft');
+                
+                Router.navigate('dashboard');
+            },
+
+            previewCode() {
+                const name = document.getElementById('botName').value || 'MonBot';
+                const description = document.getElementById('botDescription').value || 'Description';
+                const type = document.getElementById('botType').value;
+                const prefix = document.getElementById('botPrefix').value || '!';
+
+                const bot = { name, description, type, prefix, commands: this.commands };
+                const code = CodeGenerator.generateBotCode(bot);
+                
+                document.getElementById('codePreviewContent').textContent = code;
+                document.getElementById('codePreview').style.display = 'block';
+                this.currentBot = bot;
+            },
+
+            downloadCode() {
+                if (!this.currentBot) {
+                    this.previewCode();
+                }
+                CodeGenerator.downloadCode(this.currentBot);
+            },
+
+            save() {
+                const draft = {
+                    name: document.getElementById('botName').value,
+                    description: document.getElementById('botDescription').value,
+                    type: document.getElementById('botType').value,
+                    prefix: document.getElementById('botPrefix').value,
+                    commands: this.commands
+                };
+                localStorage.setItem('botCreator_draft', JSON.stringify(draft));
+                Toast.show('Brouillon enregistré', 'success');
+            }
+        };
+
+        /* ============================================
+           BOT REQUEST
+           ============================================ */
+        const BotRequest = {
+            async submit() {
+                const title = document.getElementById('requestTitle').value;
+                const description = document.getElementById('requestDescription').value;
+                const type = document.getElementById('requestBotType').value;
+                const priority = document.getElementById('requestPriority').value;
+                const deadline = document.getElementById('requestDeadline').value;
+
+                if (!title || !description) {
+                    Toast.show('Veuillez remplir tous les champs', 'error');
+                    return;
+                }
+
+                const request = {
+                    type: 'bot',
+                    title,
+                    description,
+                    botType: type,
+                    priority,
+                    deadline,
+                    status: 'pending'
+                };
+
+                await Store.add('requests', request);
+                Toast.show('Demande soumise avec succès !', 'success');
+                
+                // Reset form
+                document.getElementById('requestTitle').value = '';
+                document.getElementById('requestDescription').value = '';
+                document.getElementById('requestDeadline').value = '';
+                
+                Router.navigate('requests');
+            }
+        };
+
+        /* ============================================
+           SERVER REQUEST
+           ============================================ */
+        const ServerRequest = {
+            categories: [],
+
+            addCategory() {
+                const category = {
+                    id: Date.now() + Math.random(),
+                    name: '',
+                    channels: []
+                };
+                this.categories.push(category);
+                this.renderCategories();
+            },
+
+            renderCategories() {
+                const container = document.getElementById('channelsList');
+                if (this.categories.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucune catégorie. Cliquez sur "Ajouter une catégorie" ou chargez un template.</p>';
+                    return;
+                }
+                container.innerHTML = this.categories.map(cat => `
+                    <div class="card" style="margin-bottom: 15px;">
+                        <div class="form-group">
+                            <label class="form-label">Nom de la catégorie</label>
+                            <input type="text" class="form-input" value="${cat.name || ''}" onchange="ServerRequest.updateCategory('${cat.id}', 'name', this.value)" placeholder="Général">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Salons (séparés par des virgules)</label>
+                            <input type="text" class="form-input" value="${cat.channels ? cat.channels.join(', ') : ''}" onchange="ServerRequest.updateCategory('${cat.id}', 'channels', this.value.split(',').map(s => s.trim()))" placeholder="général, annonces, règles">
+                        </div>
+                        <button class="btn btn-danger" onclick="ServerRequest.removeCategory('${cat.id}')">Supprimer</button>
+                    </div>
+                `).join('');
+            },
+
+            updateCategory(id, field, value) {
+                const cat = this.categories.find(c => c.id == id);
+                if (cat) {
+                    cat[field] = value;
+                    Store.save();
+                }
+            },
+
+            removeCategory(id) {
+                this.categories = this.categories.filter(c => c.id != id);
+                this.renderCategories();
+                Store.save();
+            },
+
+            async submit() {
+                const name = document.getElementById('serverName').value;
+                const type = document.getElementById('serverType').value;
+                const description = document.getElementById('serverDescription').value;
+
+                if (!name) {
+                    Toast.show('Veuillez entrer un nom de serveur', 'error');
+                    return;
+                }
+
+                const selectedBots = Array.from(document.querySelectorAll('#serverBots input:checked')).map(cb => cb.value);
+
+                const request = {
+                    type: 'server',
+                    title: name,
+                    description,
+                    serverType: type,
+                    categories: this.categories,
+                    bots: selectedBots,
+                    status: 'pending'
+                };
+
+                await Store.add('requests', request);
+                Toast.show('Demande de serveur soumise !', 'success');
+                
+                // Reset
+                document.getElementById('serverName').value = '';
+                document.getElementById('serverDescription').value = '';
+                this.categories = [];
+                this.renderCategories();
+                
+                Router.navigate('requests');
+            }
+        };
+
+        /* ============================================
+           REQUESTS MANAGEMENT
+           ============================================ */
+        const Requests = {
+            currentFilter: 'all',
+
+            filter(type) {
+                this.currentFilter = type;
+                this.render();
+            },
+
+            render() {
+                let requests = Store.getAll('requests');
+                
+                if (this.currentFilter !== 'all') {
+                    requests = requests.filter(r => r.status === this.currentFilter);
+                }
+
+                const tbody = document.getElementById('requestsTableBody');
+                if (requests.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted">Aucune demande</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = requests.map(req => {
+                    const statusBadge = {
+                        pending: '<span class="badge badge-warning">En attente</span>',
+                        accepted: '<span class="badge badge-info">Acceptée</span>',
+                        completed: '<span class="badge badge-success">Terminée</span>'
+                    }[req.status] || '';
+
+                    return `
+                        <tr>
+                            <td>${req.type === 'bot' ? '🤖 Bot' : '🏗️ Serveur'}</td>
+                            <td>${req.title}</td>
+                            <td>${statusBadge}</td>
+                            <td>${new Date(req.createdAt).toLocaleDateString()}</td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="Requests.view('${req.id}')">Voir</button>
+                                <button class="btn btn-danger" onclick="Requests.delete('${req.id}')">Supprimer</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            view(id) {
+                const req = Store.getById('requests', id);
+                if (req) {
+                    alert(`Détails de la demande:\n\nTitre: ${req.title}\nDescription: ${req.description || 'N/A'}\nStatut: ${req.status}`);
+                }
+            },
+
+            async delete(id) {
+                if (confirm('Êtes-vous sûr de vouloir supprimer cette demande ?')) {
+                    await Store.remove('requests', id);
+                    this.render();
+                    Toast.show('Demande supprimée', 'success');
+                }
+            }
+        };
+
+        /* ============================================
+           TICKETS
+           ============================================ */
+        const Tickets = {
+            async create() {
+                const subject = prompt('Sujet du ticket:');
+                if (!subject) return;
+
+                const ticket = {
+                    subject,
+                    status: 'open',
+                    priority: 'medium',
+                    messages: []
+                };
+
+                await Store.add('tickets', ticket);
+                Toast.show('Ticket créé !', 'success');
+                this.render();
+            },
+
+            render() {
+                const tickets = Store.getAll('tickets');
+                const tbody = document.getElementById('ticketsTableBody');
+
+                if (tickets.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted">Aucun ticket</td></tr>';
+                    return;
+                }
+
+                tbody.innerHTML = tickets.map(ticket => {
+                    const statusBadge = {
+                        open: '<span class="badge badge-info">Ouvert</span>',
+                        closed: '<span class="badge badge-success">Fermé</span>'
+                    }[ticket.status] || '';
+
+                    return `
+                        <tr>
+                            <td>#${ticket.id.slice(-6)}</td>
+                            <td>${ticket.subject}</td>
+                            <td>${statusBadge}</td>
+                            <td><span class="badge badge-warning">${ticket.priority}</span></td>
+                            <td>${new Date(ticket.createdAt).toLocaleDateString()}</td>
+                            <td>
+                                <button class="btn btn-secondary" onclick="Tickets.view('${ticket.id}')">Voir</button>
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+            },
+
+            view(id) {
+                const ticket = Store.getById('tickets', id);
+                if (ticket) {
+                    alert(`Ticket #${id.slice(-6)}\n\nSujet: ${ticket.subject}\nStatut: ${ticket.status}`);
+                }
+            }
+        };
+
+        /* ============================================
+           REVIEWS
+           ============================================ */
+        const Reviews = {
+            currentRating: 0,
+
+            init() {
+                const stars = document.querySelectorAll('#reviewStars .star');
+                stars.forEach((star, index) => {
+                    star.addEventListener('click', () => {
+                        this.currentRating = index + 1;
+                        stars.forEach((s, i) => {
+                            s.classList.toggle('active', i < this.currentRating);
+                        });
+                    });
+                });
+            },
+
+            async submit() {
+                const comment = document.getElementById('reviewComment').value;
+                if (this.currentRating === 0) {
+                    Toast.show('Veuillez sélectionner une note', 'error');
+                    return;
+                }
+
+                const review = {
+                    rating: this.currentRating,
+                    comment,
+                    author: Store.state.user?.username || 'Anonyme'
+                };
+
+                await Store.add('reviews', review);
+                Toast.show('Avis publié !', 'success');
+                document.getElementById('reviewComment').value = '';
+                this.currentRating = 0;
+                document.querySelectorAll('#reviewStars .star').forEach(s => s.classList.remove('active'));
+                this.render();
+            },
+
+            render() {
+                const reviews = Store.getAll('reviews');
+                const container = document.getElementById('reviewsList');
+
+                if (reviews.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucun avis pour le moment</p>';
+                    return;
+                }
+
+                container.innerHTML = reviews.map(review => `
+                    <div style="padding: 15px; border-bottom: 1px solid var(--border);">
+                        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                            <strong>${review.author}</strong>
+                            <div>${'★'.repeat(review.rating)}${'☆'.repeat(5 - review.rating)}</div>
+                        </div>
+                        <p>${review.comment}</p>
+                        <small class="text-muted">${new Date(review.createdAt).toLocaleDateString()}</small>
+                    </div>
+                `).join('');
+            }
+        };
+
+        /* ============================================
+           FAQ
+           ============================================ */
+        const FAQ = {
+            toggle(header) {
+                const content = header.nextElementSibling;
+                const isActive = content.classList.contains('active');
+                
+                document.querySelectorAll('.accordion-content').forEach(c => c.classList.remove('active'));
+                
+                if (!isActive) {
+                    content.classList.add('active');
+                }
+            },
+
+            search() {
+                const query = document.getElementById('faqSearch').value.toLowerCase();
+                document.querySelectorAll('.accordion-item').forEach(item => {
+                    const text = item.textContent.toLowerCase();
+                    item.style.display = text.includes(query) ? 'block' : 'none';
+                });
+            }
+        };
+
+        /* ============================================
+           SETTINGS
+           ============================================ */
+        const Settings = {
+            exportData() {
+                const data = Store.export();
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `devcore_backup_${Date.now()}.json`;
+                a.click();
+                Toast.show('Données exportées !', 'success');
+            },
+
+            importData() {
+                const input = document.createElement('input');
+                input.type = 'file';
+                input.accept = '.json';
+                input.onchange = (e) => {
+                    const file = e.target.files[0];
+                    if (file) {
+                        const reader = new FileReader();
+                        reader.onload = (event) => {
+                            if (Store.import(event.target.result)) {
+                                Toast.show('Données importées !', 'success');
+                                location.reload();
+                            } else {
+                                Toast.show('Erreur lors de l\'import', 'error');
+                            }
+                        };
+                        reader.readAsText(file);
+                    }
+                };
+                input.click();
+            },
+
+            resetData() {
+                if (confirm('Êtes-vous sûr de vouloir réinitialiser toutes les données ? Cette action est irréversible.')) {
+                    Store.reset();
+                    Toast.show('Données réinitialisées', 'info');
+                    location.reload();
+                }
+            }
+        };
+
+        /* ============================================
+           PROFILE
+           ============================================ */
+        const Profile = {
+            save() {
+                const username = document.getElementById('profileUsername').value;
+                const bio = document.getElementById('profileBio').value;
+
+                if (Store.state.user) {
+                    Store.state.user.username = username;
+                    Store.state.user.bio = bio;
+                    Store.save();
+                    Toast.show('Profil mis à jour !', 'success');
+                }
+            }
+        };
+
+        /* ============================================
+           CONTACT
+           ============================================ */
+        const Contact = {
+            submit() {
+                const subject = document.getElementById('contactSubject').value;
+                const message = document.getElementById('contactMessage').value;
+
+                if (!subject || !message) {
+                    Toast.show('Veuillez remplir tous les champs', 'error');
+                    return;
+                }
+
+                // Simuler l'envoi
+                Toast.show('Message envoyé !', 'success');
+                document.getElementById('contactSubject').value = '';
+                document.getElementById('contactMessage').value = '';
+            }
+        };
+
+        /* ============================================
+           LOGS VIEWER
+           ============================================ */
+        const LogsViewer = {
+            currentFilter: 'all',
+            logs: [],
+
+            async init() {
+                await this.loadLogs();
+                this.render();
+            },
+
+            async loadLogs() {
+                try {
+                    // Charger depuis localStorage
+                    const localLogs = JSON.parse(localStorage.getItem('devcore_logs') || '[]');
+                    
+                    // Charger depuis IndexedDB si disponible
+                    try {
+                        const indexedLogs = await IndexedDBManager.getLogs(200);
+                        this.logs = [...indexedLogs.map(l => ({
+                            message: l.message,
+                            timestamp: l.timestamp,
+                            level: l.level || 'info'
+                        })), ...localLogs].sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                    } catch (e) {
+                        this.logs = localLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+                    }
+                } catch (e) {
+                    console.error('Erreur chargement logs:', e);
+                    this.logs = [];
+                }
+            },
+
+            filter(level) {
+                this.currentFilter = level;
+                this.render();
+            },
+
+            render() {
+                const container = document.getElementById('logsList');
+                if (!container) return;
+
+                let filteredLogs = this.logs;
+                if (this.currentFilter !== 'all') {
+                    filteredLogs = this.logs.filter(log => log.level === this.currentFilter);
+                }
+
+                if (filteredLogs.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucun log</p>';
+                    return;
+                }
+
+                container.innerHTML = filteredLogs.map(log => {
+                    const levelClass = {
+                        info: 'badge-info',
+                        warning: 'badge-warning',
+                        error: 'badge-error',
+                        success: 'badge-success'
+                    }[log.level] || 'badge-info';
+
+                    return `
+                        <div style="padding: 10px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 15px;">
+                            <span class="badge ${levelClass}">${log.level || 'info'}</span>
+                            <span style="flex: 1; font-family: monospace; font-size: 12px;">${log.message}</span>
+                            <small class="text-muted">${new Date(log.timestamp).toLocaleString()}</small>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            clear() {
+                if (confirm('Effacer tous les logs ?')) {
+                    localStorage.removeItem('devcore_logs');
+                    this.logs = [];
+                    this.render();
+                    Toast.show('Logs effacés', 'success');
+                }
+            },
+
+            export() {
+                const data = JSON.stringify(this.logs, null, 2);
+                const blob = new Blob([data], { type: 'application/json' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `devcore_logs_${Date.now()}.json`;
+                a.click();
+                Toast.show('Logs exportés !', 'success');
+            }
+        };
+
+        /* ============================================
+           INDEXEDDB MANAGER (PERSISTANCE AVANCÉE)
+           ============================================ */
+        const IndexedDBManager = {
+            db: null,
+            dbName: 'DevCoreDB',
+            version: 1,
+
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const request = indexedDB.open(this.dbName, this.version);
+                    
+                    request.onerror = () => reject(request.error);
+                    request.onsuccess = () => {
+                        this.db = request.result;
+                        resolve(this.db);
+                    };
+                    
+                    request.onupgradeneeded = (event) => {
+                        const db = event.target.result;
+                        
+                        // Store pour les données principales
+                        if (!db.objectStoreNames.contains('data')) {
+                            const dataStore = db.createObjectStore('data', { keyPath: 'id', autoIncrement: true });
+                            dataStore.createIndex('type', 'type', { unique: false });
+                            dataStore.createIndex('timestamp', 'timestamp', { unique: false });
+                        }
+                        
+                        // Store pour les logs
+                        if (!db.objectStoreNames.contains('logs')) {
+                            const logStore = db.createObjectStore('logs', { keyPath: 'id', autoIncrement: true });
+                            logStore.createIndex('timestamp', 'timestamp', { unique: false });
+                            logStore.createIndex('level', 'level', { unique: false });
+                        }
+                        
+                        // Store pour les versions
+                        if (!db.objectStoreNames.contains('versions')) {
+                            const versionStore = db.createObjectStore('versions', { keyPath: 'id', autoIncrement: true });
+                            versionStore.createIndex('timestamp', 'timestamp', { unique: false });
+                        }
+                    };
+                });
+            },
+
+            async saveData(type, data) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['data'], 'readwrite');
+                    const store = transaction.objectStore('data');
+                    const request = store.add({
+                        type,
+                        data,
+                        timestamp: Date.now()
+                    });
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            async getData(type) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['data'], 'readonly');
+                    const store = transaction.objectStore('data');
+                    const index = store.index('type');
+                    const request = index.getAll(type);
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            async addLog(level, message) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['logs'], 'readwrite');
+                    const store = transaction.objectStore('logs');
+                    const request = store.add({
+                        level,
+                        message,
+                        timestamp: Date.now()
+                    });
+                    request.onsuccess = () => resolve(request.result);
+                    request.onerror = () => reject(request.error);
+                });
+            },
+
+            async getLogs(limit = 100) {
+                if (!this.db) await this.init();
+                return new Promise((resolve, reject) => {
+                    const transaction = this.db.transaction(['logs'], 'readonly');
+                    const store = transaction.objectStore('logs');
+                    const index = store.index('timestamp');
+                    const request = index.openCursor(null, 'prev');
+                    const logs = [];
+                    let count = 0;
+                    
+                    request.onsuccess = (event) => {
+                        const cursor = event.target.result;
+                        if (cursor && count < limit) {
+                            logs.push(cursor.value);
+                            count++;
+                            cursor.continue();
+                        } else {
+                            resolve(logs);
+                        }
+                    };
+                    request.onerror = () => reject(request.error);
+                });
+            }
+        };
+
+        /* ============================================
+           TEMPLATES MANAGER
+           ============================================ */
+        const Templates = {
+            botTemplates: [
+                {
+                    id: 'moderation',
+                    name: 'Bot de Modération',
+                    description: 'Bot complet pour la modération de serveur',
+                    commands: [
+                        { name: 'ban', description: 'Bannir un utilisateur', response: 'Utilisateur banni' },
+                        { name: 'kick', description: 'Expulser un utilisateur', response: 'Utilisateur expulsé' },
+                        { name: 'mute', description: 'Rendre muet un utilisateur', response: 'Utilisateur rendu muet' }
+                    ],
+                    prefix: '!',
+                    permissions: ['BAN_MEMBERS', 'KICK_MEMBERS', 'MANAGE_MESSAGES']
+                },
+                {
+                    id: 'music',
+                    name: 'Bot Musical',
+                    description: 'Bot pour jouer de la musique dans les salons vocaux',
+                    commands: [
+                        { name: 'play', description: 'Jouer une musique', response: 'Lecture en cours...' },
+                        { name: 'stop', description: 'Arrêter la musique', response: 'Musique arrêtée' },
+                        { name: 'skip', description: 'Passer la musique', response: 'Musique passée' }
+                    ],
+                    prefix: '!',
+                    permissions: ['CONNECT', 'SPEAK']
+                },
+                {
+                    id: 'fun',
+                    name: 'Bot Fun',
+                    description: 'Bot avec des commandes amusantes',
+                    commands: [
+                        { name: 'meme', description: 'Afficher un meme', response: 'Voici un meme !' },
+                        { name: 'joke', description: 'Raconter une blague', response: 'Pourquoi les plongeurs plongent-ils toujours en arrière ? Parce que sinon ils tombent dans le bateau !' },
+                        { name: '8ball', description: 'Posez une question', response: 'Réponse magique' }
+                    ],
+                    prefix: '!',
+                    permissions: []
+                }
+            ],
+
+            serverTemplates: [
+                {
+                    id: 'gaming',
+                    name: 'Serveur Gaming',
+                    categories: [
+                        { name: 'Général', channels: ['bienvenue', 'règles', 'annonces'] },
+                        { name: 'Gaming', channels: ['général', 'csgo', 'minecraft', 'fortnite'] },
+                        { name: 'Voice', channels: ['Général', 'Gaming 1', 'Gaming 2'] }
+                    ]
+                },
+                {
+                    id: 'community',
+                    name: 'Serveur Communautaire',
+                    categories: [
+                        { name: 'Informations', channels: ['bienvenue', 'règles', 'annonces'] },
+                        { name: 'Discussion', channels: ['général', 'off-topic', 'créations'] },
+                        { name: 'Voice', channels: ['Général', 'Chill'] }
+                    ]
+                }
+            ],
+
+            loadBotTemplate(id) {
+                const template = this.botTemplates.find(t => t.id === id);
+                if (template) {
+                    document.getElementById('botName').value = template.name;
+                    document.getElementById('botDescription').value = template.description;
+                    document.getElementById('botType').value = id;
+                    document.getElementById('botPrefix').value = template.prefix;
+                    BotCreator.commands = template.commands.map(cmd => ({
+                        id: Date.now() + Math.random(),
+                        ...cmd
+                    }));
+                    BotCreator.renderCommands();
+                    Toast.show('Template chargé !', 'success');
+                }
+            },
+
+            loadServerTemplate(id) {
+                const template = this.serverTemplates.find(t => t.id === id);
+                if (template) {
+                    document.getElementById('serverName').value = template.name;
+                    ServerRequest.categories = template.categories.map(cat => ({
+                        id: Date.now() + Math.random(),
+                        name: cat.name,
+                        channels: cat.channels
+                    }));
+                    ServerRequest.renderCategories();
+                    Toast.show('Template de serveur chargé !', 'success');
+                }
+            }
+        };
+
+        /* ============================================
+           CODE GENERATOR (AMÉLIORÉ)
+           ============================================ */
+        const CodeGenerator = {
+            generateBotCode(bot) {
+                const commandsCode = bot.commands.map(cmd => `
+    if (message.content.startsWith(prefix + '${cmd.name}')) {
+        message.channel.send('${cmd.response}');
+        return;
+    }`).join('');
+
+                return `const Discord = require('discord.js');
+const client = new Discord.Client({ intents: [Discord.Intents.FLAGS.GUILDS, Discord.Intents.FLAGS.GUILD_MESSAGES] });
+
+const prefix = '${bot.prefix}';
+
+client.once('ready', () => {
+    console.log(\`✅ \${client.user.tag} est en ligne !\`);
+    client.user.setActivity('${bot.name} | ${bot.prefix}help', { type: 'PLAYING' });
+});
+
+client.on('messageCreate', async (message) => {
+    if (message.author.bot) return;
+    if (!message.content.startsWith(prefix)) return;
+
+    const args = message.content.slice(prefix.length).trim().split(/ +/);
+    const command = args.shift().toLowerCase();
+${commandsCode}
+    
+    if (command === 'help') {
+        const embed = new Discord.MessageEmbed()
+            .setTitle('📚 Commandes disponibles')
+            .setDescription('${bot.description}')
+            .addField('Préfixe', prefix, true)
+            .setColor('#5865F2')
+            .setTimestamp();
+        message.channel.send({ embeds: [embed] });
+    }
+});
+
+client.login('VOTRE_TOKEN_DISCORD');`;
+            },
+
+            generatePackageJson(bot) {
+                return JSON.stringify({
+                    name: bot.name.toLowerCase().replace(/\s+/g, '-'),
+                    version: '1.0.0',
+                    description: bot.description,
+                    main: 'index.js',
+                    scripts: {
+                        start: 'node index.js'
+                    },
+                    dependencies: {
+                        'discord.js': '^14.0.0'
+                    },
+                    keywords: ['discord', 'bot', bot.type],
+                    author: '',
+                    license: 'MIT'
+                }, null, 2);
+            },
+
+            downloadCode(bot) {
+                const code = this.generateBotCode(bot);
+                const blob = new Blob([code], { type: 'text/javascript' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${bot.name.replace(/\s+/g, '_')}.js`;
+                a.click();
+                Toast.show('Code téléchargé !', 'success');
+            }
+        };
+
+        /* ============================================
+           ANALYTICS & STATISTICS
+           ============================================ */
+        const Analytics = {
+            getStats() {
+                const bots = Store.getAll('bots');
+                const requests = Store.getAll('requests');
+                const tickets = Store.getAll('tickets');
+                const reviews = Store.getAll('reviews');
+
+                return {
+                    totalBots: bots.length,
+                    totalRequests: requests.length,
+                    pendingRequests: requests.filter(r => r.status === 'pending').length,
+                    completedRequests: requests.filter(r => r.status === 'completed').length,
+                    openTickets: tickets.filter(t => t.status === 'open').length,
+                    totalReviews: reviews.length,
+                    averageRating: reviews.length > 0 
+                        ? (reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)
+                        : 0,
+                    activityLast7Days: this.getActivityLast7Days()
+                };
+            },
+
+            getActivityLast7Days() {
+                const now = Date.now();
+                const sevenDaysAgo = now - (7 * 24 * 60 * 60 * 1000);
+                const activities = [];
+                
+                ['bots', 'requests', 'tickets'].forEach(type => {
+                    const items = Store.getAll(type);
+                    items.forEach(item => {
+                        const createdAt = new Date(item.createdAt).getTime();
+                        if (createdAt >= sevenDaysAgo) {
+                            activities.push({
+                                date: new Date(createdAt).toLocaleDateString(),
+                                type,
+                                item
+                            });
+                        }
+                    });
+                });
+
+                return activities.sort((a, b) => new Date(b.date) - new Date(a.date));
+            },
+
+            renderChart(containerId, data) {
+                const container = document.getElementById(containerId);
+                if (!container) return;
+
+                if (data.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucune donnée</p>';
+                    return;
+                }
+
+                const max = Math.max(...data.map(d => d.value), 1);
+                container.innerHTML = data.map(item => `
+                    <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                        <div style="width: 120px; text-align: right; margin-right: 10px; font-size: 12px; color: var(--text-secondary);">${item.label}</div>
+                        <div style="flex: 1; background: var(--bg-tertiary); border-radius: 4px; height: 24px; position: relative; overflow: hidden;">
+                            <div style="background: var(--accent); height: 100%; width: ${(item.value / max) * 100}%; border-radius: 4px; transition: width 0.5s ease; display: flex; align-items: center; padding: 0 8px; color: white; font-size: 11px; font-weight: 500;">${item.value > 0 ? item.value : ''}</div>
+                        </div>
+                    </div>
+                `).join('');
+            },
+
+            render() {
+                const stats = this.getStats();
+
+                // Mettre à jour les statistiques
+                document.getElementById('analyticsBots').textContent = stats.totalBots;
+                document.getElementById('analyticsRequests').textContent = stats.totalRequests;
+                document.getElementById('analyticsPending').textContent = stats.pendingRequests;
+                document.getElementById('analyticsCompleted').textContent = stats.completedRequests;
+                document.getElementById('analyticsTickets').textContent = stats.openTickets;
+                document.getElementById('analyticsRating').textContent = stats.averageRating;
+
+                // Graphique des types de bots
+                const bots = Store.getAll('bots');
+                const botTypes = {};
+                bots.forEach(bot => {
+                    botTypes[bot.type] = (botTypes[bot.type] || 0) + 1;
+                });
+                const botTypesData = Object.entries(botTypes).map(([type, count]) => ({
+                    label: type.charAt(0).toUpperCase() + type.slice(1),
+                    value: count
+                }));
+                this.renderChart('botTypesChart', botTypesData);
+
+                // Graphique d'activité
+                const activity = stats.activityLast7Days;
+                const activityByDay = {};
+                activity.forEach(a => {
+                    activityByDay[a.date] = (activityByDay[a.date] || 0) + 1;
+                });
+                const activityData = Object.entries(activityByDay).map(([date, count]) => ({
+                    label: date,
+                    value: count
+                })).slice(0, 7);
+                this.renderChart('activityChart', activityData);
+
+                // Liste d'activité récente
+                const activityList = document.getElementById('recentActivityList');
+                if (activityList) {
+                    if (activity.length === 0) {
+                        activityList.innerHTML = '<p class="text-muted">Aucune activité récente</p>';
+                    } else {
+                        activityList.innerHTML = activity.slice(0, 20).map(a => `
+                            <div style="padding: 10px; border-bottom: 1px solid var(--border);">
+                                <div style="display: flex; justify-content: space-between;">
+                                    <span><strong>${this.getTypeLabel(a.type)}</strong> - ${a.item.name || a.item.title || 'N/A'}</span>
+                                    <small class="text-muted">${a.date}</small>
+                                </div>
+                            </div>
+                        `).join('');
+                    }
+                }
+            },
+
+            getTypeLabel(type) {
+                const labels = {
+                    bots: '🤖 Bot créé',
+                    requests: '📝 Demande créée',
+                    tickets: '🎟️ Ticket créé'
+                };
+                return labels[type] || type;
+            }
+        };
+
+        /* ============================================
+           GLOBAL SEARCH
+           ============================================ */
+        const GlobalSearch = {
+            search(query) {
+                if (!query || query.length < 2) return [];
+
+                const results = [];
+                const lowerQuery = query.toLowerCase();
+
+                // Recherche dans les bots
+                Store.getAll('bots').forEach(bot => {
+                    if (bot.name.toLowerCase().includes(lowerQuery) || 
+                        bot.description.toLowerCase().includes(lowerQuery)) {
+                        results.push({ type: 'bot', item: bot, match: bot.name });
+                    }
+                });
+
+                // Recherche dans les demandes
+                Store.getAll('requests').forEach(req => {
+                    if (req.title.toLowerCase().includes(lowerQuery) || 
+                        req.description?.toLowerCase().includes(lowerQuery)) {
+                        results.push({ type: 'request', item: req, match: req.title });
+                    }
+                });
+
+                // Recherche dans les tickets
+                Store.getAll('tickets').forEach(ticket => {
+                    if (ticket.subject.toLowerCase().includes(lowerQuery)) {
+                        results.push({ type: 'ticket', item: ticket, match: ticket.subject });
+                    }
+                });
+
+                return results.slice(0, 10); // Limiter à 10 résultats
+            },
+
+            renderResults(results) {
+                if (results.length === 0) {
+                    return '<p class="text-muted">Aucun résultat</p>';
+                }
+
+                return results.map(result => `
+                    <div style="padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer;" 
+                         onclick="GlobalSearch.navigateTo('${result.type}', '${result.item.id}')">
+                        <strong>${this.getTypeLabel(result.type)}</strong>
+                        <p style="margin: 5px 0; color: var(--text-secondary);">${result.match}</p>
+                    </div>
+                `).join('');
+            },
+
+            getTypeLabel(type) {
+                const labels = {
+                    bot: '🤖 Bot',
+                    request: '📝 Demande',
+                    ticket: '🎟️ Ticket'
+                };
+                return labels[type] || type;
+            },
+
+            navigateTo(type, id) {
+                const routes = {
+                    bot: 'dashboard',
+                    request: 'requests',
+                    ticket: 'tickets'
+                };
+                Router.navigate(routes[type] || 'home');
+            }
+        };
+
+        /* ============================================
+           VERSIONING SYSTEM
+           ============================================ */
+        const Versioning = {
+            async createSnapshot() {
+                const snapshot = {
+                    timestamp: Date.now(),
+                    data: JSON.parse(Store.export()),
+                    version: Store.state.version
+                };
+                
+                try {
+                    await IndexedDBManager.saveData('snapshot', snapshot);
+                    Store.log('Snapshot créé');
+                    return snapshot;
+                } catch (e) {
+                    console.error('Erreur snapshot:', e);
+                    return null;
+                }
+            },
+
+            async getSnapshots() {
+                try {
+                    return await IndexedDBManager.getData('snapshot');
+                } catch (e) {
+                    console.error('Erreur récupération snapshots:', e);
+                    return [];
+                }
+            },
+
+            async restoreSnapshot(snapshot) {
+                if (confirm('Restaurer cette version ? Les données actuelles seront remplacées.')) {
+                    Store.state = snapshot.data;
+                    Store.save();
+                    Toast.show('Version restaurée !', 'success');
+                    location.reload();
+                }
+            }
+        };
+
+        /* ============================================
+           CACHE MANAGER
+           ============================================ */
+        const CacheManager = {
+            cache: new Map(),
+            maxSize: 100,
+
+            set(key, value) {
+                if (this.cache.size >= this.maxSize) {
+                    const firstKey = this.cache.keys().next().value;
+                    this.cache.delete(firstKey);
+                }
+                this.cache.set(key, {
+                    value,
+                    timestamp: Date.now()
+                });
+            },
+
+            get(key, maxAge = 3600000) {
+                const cached = this.cache.get(key);
+                if (!cached) return null;
+                
+                if (Date.now() - cached.timestamp > maxAge) {
+                    this.cache.delete(key);
+                    return null;
+                }
+                
+                return cached.value;
+            },
+
+            clear() {
+                this.cache.clear();
+            }
+        };
+
+        /* ============================================
+           NOTIFICATION SYSTEM (AMÉLIORÉ)
+           ============================================ */
+        const NotificationSystem = {
+            notifications: [],
+
+            add(type, title, message, action = null) {
+                const notification = {
+                    id: Date.now(),
+                    type,
+                    title,
+                    message,
+                    action,
+                    read: false,
+                    timestamp: Date.now()
+                };
+                this.notifications.unshift(notification);
+                if (this.notifications.length > 50) this.notifications.pop();
+                this.render();
+                Toast.show(title, type);
+            },
+
+            markAsRead(id) {
+                const notif = this.notifications.find(n => n.id === id);
+                if (notif) notif.read = true;
+                this.render();
+            },
+
+            render() {
+                const container = document.getElementById('notifications');
+                if (!container) return;
+
+                const unread = this.notifications.filter(n => !n.read);
+                if (unread.length === 0) {
+                    container.innerHTML = '<p class="text-muted">Aucune notification</p>';
+                    return;
+                }
+
+                container.innerHTML = unread.slice(0, 5).map(notif => `
+                    <div style="padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer;" 
+                         onclick="NotificationSystem.markAsRead(${notif.id})">
+                        <strong>${notif.title}</strong>
+                        <p style="font-size: 12px; color: var(--text-secondary); margin-top: 5px;">${notif.message}</p>
+                        <small class="text-muted">${new Date(notif.timestamp).toLocaleString()}</small>
+                    </div>
+                `).join('');
+            }
+        };
+
+        /* ============================================
+           INITIALISATION
+           ============================================ */
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Afficher le loader
+            document.getElementById('loaderOverlay').classList.add('active');
+
+            try {
+                // Initialiser IndexedDB
+                await IndexedDBManager.init();
+                await IndexedDBManager.addLog('info', 'Application démarrée');
+
+                // Initialiser le store
+                Store.init();
+
+                // Initialiser le router
+                Router.init();
+
+                // Mettre à jour l'UI
+                UI.updateUserInfo();
+                UI.updateHomeStats();
+
+                // Événements
+                document.getElementById('loginButton').addEventListener('click', () => {
+                    Modal.open('modalLogin');
+                });
+
+                document.getElementById('faqSearch').addEventListener('input', FAQ.search);
+
+                // Recherche globale
+                document.getElementById('globalSearch').addEventListener('input', (e) => {
+                    const query = e.target.value;
+                    if (query.length >= 2) {
+                        const results = GlobalSearch.search(query);
+                        // Afficher les résultats (peut être amélioré avec un dropdown)
+                    }
+                });
+
+                // Mobile menu
+                document.getElementById('mobileMenuToggle').addEventListener('click', () => {
+                    document.getElementById('sidebar').classList.toggle('active');
+                });
+
+                // Initialiser les modules
+                BotCreator.init();
+                Reviews.init();
+
+            // Sauvegarde automatique sur changement (debounced)
+            let saveTimeout;
+            const debouncedSave = () => {
+                clearTimeout(saveTimeout);
+                saveTimeout = setTimeout(() => {
+                    Store.save();
+                }, 1000);
+            };
+            document.addEventListener('change', debouncedSave);
+            document.addEventListener('input', debouncedSave);
+
+                // Créer un snapshot périodique
+                setInterval(async () => {
+                    await Versioning.createSnapshot();
+                }, 3600000); // Toutes les heures
+
+                // Masquer le loader
+                document.getElementById('loaderOverlay').classList.remove('active');
+
+                Toast.show('DevCore chargé avec succès !', 'success');
+            } catch (error) {
+                console.error('Erreur d\'initialisation:', error);
+                document.getElementById('loaderOverlay').classList.remove('active');
+                Toast.show('Erreur lors du chargement', 'error');
+            }
+        });
+    </script>
+</body>
+</html>
